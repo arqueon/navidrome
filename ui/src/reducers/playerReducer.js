@@ -101,6 +101,8 @@ const mapToAudioLists = (item) => {
 const reduceClearQueue = (state) => ({
   ...initialState,
   mode: state.mode,
+  queue: [],
+  current: {},
   clear: true,
 })
 
@@ -132,7 +134,7 @@ const reduceSetTrack = (state, { data }) => {
 }
 
 const reduceAddTracks = (state, { data }) => {
-  const queue = state.queue
+  const queue = [...state.queue]
   Object.keys(data).forEach((id) => {
     queue.push(mapToAudioLists(data[id]))
   })
