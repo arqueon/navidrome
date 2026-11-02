@@ -13,7 +13,7 @@ import { useInterval } from '../common'
 import { baseUrl, openInNewTab } from '../utils'
 
 const Progress = (props) => {
-  const { setLinked, setCheckingLink, openedTab } = props
+  const { setLinked, setSyncLoved, setCheckingLink, openedTab } = props
   const notify = useNotify()
   const dataProvider = useDirectDataProvider()
   let linkCheckDelay = 2000
@@ -37,6 +37,7 @@ const Progress = (props) => {
         let result = false
         if (response.data.status === true) {
           result = true
+          setSyncLoved(response.data.syncLoved === true)
           endChecking(true)
         }
         return result
@@ -66,6 +67,7 @@ export const LastfmScrobbleToggle = (props) => {
   const dataProvider = useDirectDataProvider()
   const translate = useTranslate()
   const [linked, setLinked] = useState(null)
+  const [syncLoved, setSyncLoved] = useState(false)
   const [checkingLink, setCheckingLink] = useState(false)
   const [apiKey, setApiKey] = useState(false)
   const openedTab = useRef()
@@ -76,11 +78,12 @@ export const LastfmScrobbleToggle = (props) => {
       .then((response) => {
         setLinked(response.data.status === true)
         setApiKey(response.data.apiKey)
+        setSyncLoved(response.data.syncLoved === true)
       })
       .catch(() => {
         setLinked(false)
       })
-  }, [dataProvider, setLinked, setApiKey])
+  }, [dataProvider, setLinked, setSyncLoved, setApiKey])
 
   const startLink = () => {
     // Open the tab synchronously so popup blockers attribute it to the click.
@@ -124,10 +127,25 @@ export const LastfmScrobbleToggle = (props) => {
         .unlinkLastfm()
         .then(() => {
           setLinked(false)
+          setSyncLoved(false)
           notify('message.lastfmUnlinkSuccess', 'success')
         })
         .catch(() => notify('message.lastfmUnlinkFailure', 'warning'))
     }
+  }
+
+  const toggleSyncLoved = (event) => {
+    const nextValue = event.target.checked
+    setSyncLoved(nextValue)
+    dataProvider
+      .setLastfmSyncLoved(nextValue)
+      .then((response) => {
+        setSyncLoved(response.data?.syncLoved === true)
+      })
+      .catch(() => {
+        setSyncLoved(!nextValue)
+        notify('ra.notification.http_error', 'warning')
+      })
   }
 
   return (
@@ -146,9 +164,25 @@ export const LastfmScrobbleToggle = (props) => {
           <span>{translate('menu.personal.options.lastfmScrobbling')}</span>
         }
       />
+      {linked && (
+        <FormControlLabel
+          control={
+            <Switch
+              id={'lastfm-sync-loved'}
+              color="primary"
+              checked={syncLoved}
+              onChange={toggleSyncLoved}
+            />
+          }
+          label={
+            <span>{translate('menu.personal.options.lastfmSyncLoved')}</span>
+          }
+        />
+      )}
       {checkingLink && (
         <Progress
           setLinked={setLinked}
+          setSyncLoved={setSyncLoved}
           setCheckingLink={setCheckingLink}
           openedTab={openedTab}
         />

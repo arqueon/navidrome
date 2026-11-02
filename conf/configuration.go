@@ -215,6 +215,7 @@ type lastfmOptions struct {
 	Language                string
 	ScrobbleFirstArtistOnly bool
 	MinScrobbleDuration     time.Duration
+	SyncLovedTracks         bool
 
 	// Computed values
 	Languages []string `conf:"-"` // Computed from Language, split by comma
@@ -1100,6 +1101,7 @@ func setViperDefaults() {
 	viper.SetDefault("lastfm.secret", "")
 	viper.SetDefault("lastfm.scrobblefirstartistonly", false)
 	viper.SetDefault("lastfm.minscrobbleduration", consts.DefaultMinScrobbleDuration)
+	viper.SetDefault("lastfm.synclovedtracks", false)
 	viper.SetDefault("deezer.enabled", true)
 	viper.SetDefault("deezer.language", consts.DefaultInfoLanguage)
 	viper.SetDefault("listenbrainz.enabled", true)

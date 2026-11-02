@@ -259,6 +259,11 @@ const wrapperDataProvider = {
   getLastfmLink: () => fetchData(`${REST_URL}/lastfm/link`),
   unlinkLastfm: () =>
     fetchData(`${REST_URL}/lastfm/link`, { method: 'DELETE' }),
+  setLastfmSyncLoved: (syncLoved) =>
+    fetchData(`${REST_URL}/lastfm/link`, {
+      method: 'PUT',
+      body: JSON.stringify({ syncLoved }),
+    }),
   getListenBrainzLink: () => fetchData(`${REST_URL}/listenbrainz/link`),
   linkListenBrainz: (token) =>
     fetchData(`${REST_URL}/listenbrainz/link`, {

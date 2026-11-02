@@ -27,6 +27,7 @@ var _ = Describe("Annotations", func() {
 	var ds model.DataStore
 	var broker *fakeEventBroker
 	alice := model.User{ID: testID("u1"), UserName: "alice"}
+	var playTracker *fakePlayTracker
 	// alice has access to library 1 only.
 	ctxUser := func() context.Context {
 		u := alice
@@ -41,7 +42,8 @@ var _ = Describe("Annotations", func() {
 		persistencetest.SetLibraries(ctx, ds, "/music1", "/music2")
 		Expect(ds.User().SetUserLibraries(ctx, alice.ID, []int{1})).To(Succeed())
 		broker = &fakeEventBroker{}
-		api = &Router{ds: ds, broker: broker}
+		playTracker = &fakePlayTracker{}
+		api = &Router{ds: ds, broker: broker, scrobbler: playTracker}
 	})
 
 	songWith := func(ann model.Annotations) {
@@ -68,6 +70,7 @@ var _ = Describe("Annotations", func() {
 			Expect(json.Unmarshal(w.Body.Bytes(), &d)).To(Succeed())
 			Expect(d.IsFavorite).To(BeTrue())
 			Expect(stored("s1").Starred).To(BeTrue())
+			Expect(playTracker.syncedFavorites).To(Equal([]syncedFav{{starred: true, ids: []string{testID("s1")}}}))
 		})
 
 		It("stars an album and returns IsFavorite=true", func() {
@@ -118,6 +121,7 @@ var _ = Describe("Annotations", func() {
 			Expect(json.Unmarshal(w.Body.Bytes(), &d)).To(Succeed())
 			Expect(d.IsFavorite).To(BeFalse())
 			Expect(stored("s1").Starred).To(BeFalse())
+			Expect(playTracker.syncedFavorites).To(Equal([]syncedFav{{starred: false, ids: []string{testID("s1")}}}))
 		})
 
 		It("returns 404 and does not star an album in a library the user can't access", func() {
