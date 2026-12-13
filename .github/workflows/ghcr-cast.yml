@@ -41,11 +41,11 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:0.64.2-cast
+            ghcr.io/${{ github.repository }}:0.65.0-cast
             ghcr.io/${{ github.repository }}:cast-web-sender
           build-args: |
             GIT_SHA=${{ github.sha }}
-            GIT_TAG=v0.64.2-cast
+            GIT_TAG=v0.65.0-cast
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=Navidrome v0.64.2 with native Google Cast Web Sender UI support
