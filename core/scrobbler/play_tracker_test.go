@@ -1475,7 +1475,7 @@ var _ = Describe("PlayTracker", func() {
 
 		It("skips tracks with UnknownArtist", func() {
 			track.Artist = consts.UnknownArtist
-			_ = ds.MediaFile(ctx).Put(&track)
+			_ = ds.MediaFile().Put(ctx, &track)
 			tracker.SyncFavorite(ctx, true, track.ID)
 			Consistently(fake.SetFavoriteCalled.Load, 50*time.Millisecond).Should(BeFalse())
 		})
@@ -1546,16 +1546,16 @@ var _ = Describe("PlayTracker", func() {
 				batch := make([]string, maxFavoriteSyncBatch)
 				for i := 0; i < maxFavoriteSyncBatch; i++ {
 					id := fmt.Sprintf("u1-bulk-%d-%d", b, i)
-					_ = ds.MediaFile(ctx).Put(&model.MediaFile{ID: id, Title: id, Artist: "Artist"})
+					putTracks(GinkgoT(), ds, id)
 					batch[i] = id
 				}
 				tracker.SyncFavorite(ctx, true, batch...)
 			}
 
 			// Enqueue a single track for u-2 while u-1's backlog is full
-			trackU2 := model.MediaFile{ID: "u2-track", Title: "U2 Song", Artist: "Artist"}
-			_ = ds.MediaFile(ctx).Put(&trackU2)
-			ctxU2 := request.WithUser(ctx, model.User{ID: "u-2", UserName: "user-2"})
+			trackU2 := model.MediaFile{ID: "u2-track"}
+			putTracks(GinkgoT(), ds, trackU2.ID)
+			ctxU2 := request.WithUser(ctx, model.User{ID: "u-2", UserName: "user-2", Libraries: model.Libraries{{ID: 1}}})
 			tracker.SyncFavorite(ctxU2, true, trackU2.ID)
 
 			close(unblockFirst)

@@ -1,33 +1,67 @@
 package public
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"time"
 
 	"github.com/go-chi/jwtauth/v5"
 	"github.com/navidrome/navidrome/conf"
-	"github.com/navidrome/navidrome/conf/configtest"
 	"github.com/navidrome/navidrome/core/auth"
 	"github.com/navidrome/navidrome/model"
-	"github.com/navidrome/navidrome/tests"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
 
+type castUserRepo struct {
+	model.UserRepository
+	user model.User
+}
+
+func (r *castUserRepo) Get(_ context.Context, id string) (*model.User, error) {
+	if id != r.user.ID {
+		return nil, model.ErrNotFound
+	}
+	u := r.user
+	return &u, nil
+}
+
+type castMediaFileRepo struct {
+	model.MediaFileRepository
+	mf model.MediaFile
+}
+
+func (r *castMediaFileRepo) Get(_ context.Context, id string) (*model.MediaFile, error) {
+	if id != r.mf.ID {
+		return nil, model.ErrNotFound
+	}
+	mf := r.mf
+	return &mf, nil
+}
+
+// castDS stubs only the repositories the cast stream handler reads.
+type castDS struct {
+	model.DataStore
+	user model.UserRepository
+	mf   model.MediaFileRepository
+}
+
+func (d *castDS) User() model.UserRepository           { return d.user }
+func (d *castDS) MediaFile() model.MediaFileRepository { return d.mf }
+
 var _ = Describe("handleCastStream", func() {
 	var (
-		ds       *tests.MockDataStore
+		ds       *castDS
 		streamer *mockStreamer
 		pub      *Router
 	)
 
 	BeforeEach(func() {
-		DeferCleanup(configtest.SetupConfig())
-		conf.Server.EnableExternalServices = true
+		conf.Update(func(c *conf.Options) { c.EnableExternalServices = true })
 		auth.PublicTokenAuth = jwtauth.New("HS256", []byte("test-cast-secret"), nil)
 		auth.TokenAuth = jwtauth.New("HS256", []byte("test-session-secret"), nil)
-		ds = &tests.MockDataStore{MockedTranscoding: &tests.MockTranscodingRepo{}}
+		ds = &castDS{}
 		streamer = &mockStreamer{}
 		pub = &Router{ds: ds, streamer: streamer}
 	})
@@ -40,12 +74,8 @@ var _ = Describe("handleCastStream", func() {
 	}
 
 	seedUserAndTrack := func(owner model.User, mf model.MediaFile) {
-		userRepo := tests.CreateMockUserRepo()
-		Expect(userRepo.Put(&owner)).To(Succeed())
-		ds.MockedUser = userRepo
-		mfRepo := tests.CreateMockMediaFileRepo()
-		mfRepo.SetData(model.MediaFiles{mf})
-		ds.MockedMediaFile = mfRepo
+		ds.user = &castUserRepo{user: owner}
+		ds.mf = &castMediaFileRepo{mf: mf}
 	}
 
 	It("streams an authorized track for a valid short-lived cast token", func() {
@@ -109,7 +139,7 @@ var _ = Describe("handleCastStream", func() {
 		})
 		Expect(makeRequest(token).Code).To(Equal(http.StatusNotFound))
 
-		conf.Server.EnableExternalServices = false
+		conf.Update(func(c *conf.Options) { c.EnableExternalServices = false })
 		Expect(makeRequest(token).Code).To(Equal(http.StatusNotFound))
 		Expect(streamer.called).To(BeFalse())
 	})

@@ -18,7 +18,7 @@ import (
 const maxCastStreamBitRate = 320
 
 func (pub *Router) handleCastStream(w http.ResponseWriter, r *http.Request) {
-	if !conf.Server.EnableExternalServices {
+	if !conf.Server().EnableExternalServices {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
@@ -33,7 +33,7 @@ func (pub *Router) handleCastStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	owner, err := pub.ds.User(ctx).Get(claims.UserID)
+	owner, err := pub.ds.User().Get(ctx, claims.UserID)
 	if err != nil {
 		if errors.Is(err, model.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
@@ -50,7 +50,7 @@ func (pub *Router) handleCastStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx = request.WithUser(ctx, *owner)
-	mf, err := pub.ds.MediaFile(ctx).Get(claims.ID)
+	mf, err := pub.ds.MediaFile().Get(ctx, claims.ID)
 	if err != nil {
 		if errors.Is(err, model.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)

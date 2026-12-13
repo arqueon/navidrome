@@ -621,7 +621,7 @@ var _ = Describe("lastfmAgent", func() {
 			})
 
 			It("calls track.love when SyncLovedTracks is enabled and starred is true", func() {
-				conf.Server.LastFM.SyncLovedTracks = true
+				conf.Update(func(c *conf.Options) { c.LastFM.SyncLovedTracks = true })
 				httpClient.Res = http.Response{Body: io.NopCloser(bytes.NewBufferString("{}")), StatusCode: 200}
 				err := agent.SetFavorite(ctx, "user-1", track, true)
 				Expect(err).ToNot(HaveOccurred())
@@ -635,7 +635,7 @@ var _ = Describe("lastfmAgent", func() {
 			})
 
 			It("calls track.unlove when per-user LastFMSyncLoved is enabled and starred is false", func() {
-				_ = ds.UserProps(ctx).Put("user-1", syncLovedProperty, "true")
+				_ = ds.UserProps().Put(ctx, "user-1", syncLovedProperty, "true")
 				httpClient.Res = http.Response{Body: io.NopCloser(bytes.NewBufferString("{}")), StatusCode: 200}
 				err := agent.SetFavorite(ctx, "user-1", track, false)
 				Expect(err).ToNot(HaveOccurred())
@@ -649,8 +649,8 @@ var _ = Describe("lastfmAgent", func() {
 			})
 
 			It("respects per-user LastFMSyncLoved=false even when server SyncLovedTracks is true", func() {
-				conf.Server.LastFM.SyncLovedTracks = true
-				_ = ds.UserProps(ctx).Put("user-1", syncLovedProperty, "false")
+				conf.Update(func(c *conf.Options) { c.LastFM.SyncLovedTracks = true })
+				_ = ds.UserProps().Put(ctx, "user-1", syncLovedProperty, "false")
 				httpClient.Res = http.Response{Body: io.NopCloser(bytes.NewBufferString("{}")), StatusCode: 200}
 				err := agent.SetFavorite(ctx, "user-1", track, true)
 				Expect(err).ToNot(HaveOccurred())
@@ -658,13 +658,13 @@ var _ = Describe("lastfmAgent", func() {
 			})
 
 			It("returns ErrNotAuthorized if user is not linked", func() {
-				conf.Server.LastFM.SyncLovedTracks = true
+				conf.Update(func(c *conf.Options) { c.LastFM.SyncLovedTracks = true })
 				err := agent.SetFavorite(ctx, "user-2", track, true)
 				Expect(err).To(MatchError(scrobbler.ErrNotAuthorized))
 			})
 
 			It("returns ErrRetryLater on transient Last.fm errors", func() {
-				conf.Server.LastFM.SyncLovedTracks = true
+				conf.Update(func(c *conf.Options) { c.LastFM.SyncLovedTracks = true })
 				httpClient.Res = http.Response{
 					Body:       io.NopCloser(bytes.NewBufferString(`{"error":16,"message":"Temporary error"}`)),
 					StatusCode: 400,

@@ -461,7 +461,7 @@ func isSyncLovedEnabled(ctx context.Context, syncLoved *agents.SessionKeys, user
 			return val == "true"
 		}
 	}
-	return conf.Server.LastFM.SyncLovedTracks
+	return conf.Server().LastFM.SyncLovedTracks
 }
 
 func (l *lastfmAgent) SetFavorite(ctx context.Context, userId string, track *model.MediaFile, starred bool) error {

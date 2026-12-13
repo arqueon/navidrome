@@ -305,11 +305,12 @@ var _ = Describe("MediaAnnotationController", func() {
 
 	Describe("Star/Unstar songs syncs favorites to PlayTracker", func() {
 		BeforeEach(func() {
-			_ = ds.MediaFile(ctx).Put(&model.MediaFile{ID: "song-1", Title: "Song 1", Artist: "Artist 1"})
+			putOwnedPlaylist() // creates the user and userCtx the annotations are written as
+			persistencetest.PutMediaFiles(ctx, ds, model.MediaFile{ID: "song-1", Title: "Song 1", Artist: "Artist 1"})
 		})
 
 		It("calls SyncFavorite(true) when starring a song", func() {
-			r := newGetRequest("id=song-1")
+			r := newGetRequest("id=song-1").WithContext(userCtx)
 
 			_, err := router.Star(r)
 
@@ -318,7 +319,7 @@ var _ = Describe("MediaAnnotationController", func() {
 		})
 
 		It("calls SyncFavorite(false) when unstarring a song", func() {
-			r := newGetRequest("id=song-1")
+			r := newGetRequest("id=song-1").WithContext(userCtx)
 
 			_, err := router.Unstar(r)
 

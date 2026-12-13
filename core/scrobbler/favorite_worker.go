@@ -74,7 +74,7 @@ func (p *playTracker) SyncFavorite(ctx context.Context, starred bool, trackIDs .
 	}
 
 	for _, trackID := range trackIDs {
-		mf, err := p.ds.MediaFile(ctx).GetWithParticipants(trackID)
+		mf, err := p.ds.MediaFile().GetWithParticipants(ctx, trackID)
 		if err != nil || mf == nil {
 			log.Warn(ctx, "Cannot find track for favorite sync", "id", trackID, "user", u.UserName, err)
 			continue

@@ -259,6 +259,11 @@ const wrapperDataProvider = {
   getLastfmLink: () => fetchData(`${REST_URL}/lastfm/link`),
   unlinkLastfm: () =>
     fetchData(`${REST_URL}/lastfm/link`, { method: 'DELETE' }),
+  createCastTokens: (items) =>
+    fetchData(`${REST_URL}/cast/tokens`, {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    }),
   setLastfmSyncLoved: (syncLoved) =>
     fetchData(`${REST_URL}/lastfm/link`, {
       method: 'PUT',

@@ -370,7 +370,9 @@ describe('playerReducer', () => {
       expect(adopted.playIndex).toBeUndefined()
       expect(adopted.clear).toBe(false)
       expect(adopted.savedPlayIndex).toBe(2)
-      expect(adopted.current.uuid).toBe('uuid-c')
+      // PLAYER_REFRESH_QUEUE renews each track's uuid, so compare with the restored queue
+      expect(adopted.current.uuid).toBe(restored.queue[2].uuid)
+      expect(adopted.current.trackId).toBe('c')
     })
   })
 })

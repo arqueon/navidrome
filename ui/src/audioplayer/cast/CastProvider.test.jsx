@@ -5,7 +5,6 @@ import { combineReducers, legacy_createStore as createStore } from 'redux'
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import { createTheme } from '@material-ui/core/styles'
 import config from '../../config'
-import { httpClient } from '../../dataProvider'
 import subsonic from '../../subsonic'
 import { decisionService } from '../../transcode'
 import { playerReducer } from '../../reducers/playerReducer'
@@ -84,8 +83,9 @@ vi.mock('../../common', () => ({
   QualityInfo: () => <span data-testid="quality-info" />,
 }))
 
-vi.mock('../../dataProvider', () => ({
-  httpClient: vi.fn((_url, options) => {
+// Stands in for the /api/cast/tokens request behind dataProvider.createCastTokens
+const httpClient = vi.hoisted(() =>
+  vi.fn((_url, options) => {
     const parsed = options?.body ? JSON.parse(options.body) : { items: [] }
     const tokens = {}
     const expiresAt = Math.floor(Date.now() / 1000) + 14400
@@ -105,7 +105,18 @@ vi.mock('../../dataProvider', () => ({
     })
     return Promise.resolve({ json: { tokens } })
   }),
-}))
+)
+
+vi.mock('../../dataProvider', () => {
+  const provider = {
+    createCastTokens: (items) =>
+      httpClient('/api/cast/tokens', {
+        method: 'POST',
+        body: JSON.stringify({ items }),
+      }).then(({ json }) => ({ data: json })),
+  }
+  return { useDirectDataProvider: () => provider }
+})
 
 vi.mock('../../subsonic', () => ({
   default: {

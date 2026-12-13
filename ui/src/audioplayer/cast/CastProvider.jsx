@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useInterval } from '../../common'
 import { castCurrentPlaying, currentPlaying } from '../../actions'
 import config from '../../config'
-import { httpClient } from '../../dataProvider'
+import { useDirectDataProvider } from '../../dataProvider'
 import subsonic from '../../subsonic'
 import { CastContext } from './CastContext'
 import {
@@ -279,6 +279,7 @@ const dispatchMediaEvent = (audio, eventName) => {
 
 const CastProvider = ({ audioInstance, enabled = true, children }) => {
   const dispatch = useDispatch()
+  const dataProvider = useDirectDataProvider()
   const playerState = useSelector((state) => state.player)
 
   const [castAvailable, setCastAvailable] = useState(false)
@@ -772,68 +773,68 @@ const CastProvider = ({ audioInstance, enabled = true, children }) => {
     [getActiveMediaSession],
   )
 
-  const fetchCastMediaTokens = useCallback(async (items = []) => {
-    const nowMs = Date.now()
-    const cache = castTokenCacheRef.current
-    const resolved = new Map()
-    const pendingPayload = []
-    const seenKeys = new Set()
+  const fetchCastMediaTokens = useCallback(
+    async (items = []) => {
+      const nowMs = Date.now()
+      const cache = castTokenCacheRef.current
+      const resolved = new Map()
+      const pendingPayload = []
+      const seenKeys = new Set()
 
-    items.forEach((item) => {
-      const profile = getCastStreamProfile(item)
-      if (!profile || !profile.id || !profile.key) {
-        return
-      }
-      const cached = cache.get(profile.key)
-      if (cached && cached.expiresAtMs - nowMs > MIN_CAST_TOKEN_FRESHNESS_MS) {
-        resolved.set(profile.key, cached)
-        return
-      }
-      if (!seenKeys.has(profile.key)) {
-        seenKeys.add(profile.key)
-        pendingPayload.push({
-          key: profile.key,
-          id: profile.id,
-          isRadio: profile.isRadio,
-          format: profile.format,
-          maxBitRate: profile.maxBitRate,
-        })
-      }
-    })
+      items.forEach((item) => {
+        const profile = getCastStreamProfile(item)
+        if (!profile || !profile.id || !profile.key) {
+          return
+        }
+        const cached = cache.get(profile.key)
+        if (
+          cached &&
+          cached.expiresAtMs - nowMs > MIN_CAST_TOKEN_FRESHNESS_MS
+        ) {
+          resolved.set(profile.key, cached)
+          return
+        }
+        if (!seenKeys.has(profile.key)) {
+          seenKeys.add(profile.key)
+          pendingPayload.push({
+            key: profile.key,
+            id: profile.id,
+            isRadio: profile.isRadio,
+            format: profile.format,
+            maxBitRate: profile.maxBitRate,
+          })
+        }
+      })
 
-    if (pendingPayload.length === 0) {
+      if (pendingPayload.length === 0) {
+        return resolved
+      }
+
+      let response
+      try {
+        response = await dataProvider.createCastTokens(pendingPayload)
+      } catch {
+        response = await dataProvider.createCastTokens(pendingPayload)
+      }
+      const tokens = response?.data?.tokens || {}
+      Object.entries(tokens).forEach(([key, entry]) => {
+        if (!entry) return
+        const expiresAtMs =
+          typeof entry.expiresAt === 'number' && entry.expiresAt > 0
+            ? entry.expiresAt * 1000
+            : Date.now() + 60 * 60 * 1000
+        const normalized = {
+          streamToken: entry.streamToken || '',
+          coverToken: entry.coverToken || '',
+          expiresAtMs,
+        }
+        cache.set(key, normalized)
+        resolved.set(key, normalized)
+      })
       return resolved
-    }
-
-    let response
-    try {
-      response = await httpClient('/api/cast/tokens', {
-        method: 'POST',
-        body: JSON.stringify({ items: pendingPayload }),
-      })
-    } catch {
-      response = await httpClient('/api/cast/tokens', {
-        method: 'POST',
-        body: JSON.stringify({ items: pendingPayload }),
-      })
-    }
-    const tokens = response?.json?.tokens || {}
-    Object.entries(tokens).forEach(([key, entry]) => {
-      if (!entry) return
-      const expiresAtMs =
-        typeof entry.expiresAt === 'number' && entry.expiresAt > 0
-          ? entry.expiresAt * 1000
-          : Date.now() + 60 * 60 * 1000
-      const normalized = {
-        streamToken: entry.streamToken || '',
-        coverToken: entry.coverToken || '',
-        expiresAtMs,
-      }
-      cache.set(key, normalized)
-      resolved.set(key, normalized)
-    })
-    return resolved
-  }, [])
+    },
+    [dataProvider],
+  )
 
   const loadQueueOnCast = useCallback(
     (targetIndex = 0, startSeconds = 0) => {

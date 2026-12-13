@@ -49,7 +49,7 @@ func (api *Router) addCastRoute(r chi.Router) {
 
 func createCastTokens(ds model.DataStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !conf.Server.EnableExternalServices {
+		if !conf.Server().EnableExternalServices {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
 		}
@@ -92,7 +92,7 @@ func createCastTokens(ds model.DataStore) http.HandlerFunc {
 			if item.IsRadio {
 				radio, cached := radioCache[item.ID]
 				if !cached {
-					fetched, err := ds.Radio(ctx).Get(item.ID)
+					fetched, err := ds.Radio().Get(ctx, item.ID)
 					if err != nil {
 						if !errors.Is(err, model.ErrNotFound) {
 							log.Error(ctx, "Error loading radio for cast token", "id", item.ID, err)
@@ -136,7 +136,7 @@ func createCastTokens(ds model.DataStore) http.HandlerFunc {
 
 			mf, cached := mfCache[item.ID]
 			if !cached {
-				fetched, err := ds.MediaFile(ctx).Get(item.ID)
+				fetched, err := ds.MediaFile().Get(ctx, item.ID)
 				if err != nil {
 					if !errors.Is(err, model.ErrNotFound) {
 						log.Error(ctx, "Error loading media file for cast token", "id", item.ID, err)
